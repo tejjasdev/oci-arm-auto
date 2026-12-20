@@ -1,0 +1,23 @@
+[package]
+name = "oci-arm-catcher"
+description = "Grab Oracle Cloud's free ARM (A1.Flex) capacity the moment it appears — one binary, no OCI CLI"
+readme = "../../README.md"
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "oci-arm-catcher"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+oci-arm-catcher-core.workspace = true
+ureq.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,31 @@
+# systemd unit for running the catcher unattended on a VPS.
+#
+#   sudo cp deploy/oci-arm-catcher.service /etc/systemd/system/
+#   (edit User=, WorkingDirectory= and ExecStart= below)
+#   sudo systemctl daemon-reload && sudo systemctl enable --now oci-arm-catcher
+#   journalctl -u oci-arm-catcher -f
+#
+# WorkingDirectory must contain your .env.
+[Unit]
+Description=OCI ARM capacity catcher
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=3600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/oci-arm-auto
+ExecStart=/home/ubuntu/oci-arm-auto/oci-arm-catcher
+# Success (exit 0) ends the service. Restart only after a crash or kill, slowly.
+Restart=on-failure
+RestartSec=300
+# Exit 1 = OCI refused for good (auth, bad OCID, limit) or a duplicate was found, exit 2 = bad
+# settings or a second copy. Restarting would only repeat the same request, so do not.
+RestartPreventExitStatus=1 2
+NoNewPrivileges=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

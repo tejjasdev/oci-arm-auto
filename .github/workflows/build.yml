@@ -1,0 +1,58 @@
+name: Build binaries
+
+# Run it by hand (Actions -> Build binaries -> Run workflow) and download the artifact,
+# or push a tag like v0.2.0 to get the binaries attached to a GitHub Release.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 22.04 on purpose: the binary then runs on any newer glibc (Ubuntu 22.04+, Debian 12+).
+          - { os: ubuntu-22.04, name: linux-x86_64, exe: oci-arm-catcher }
+          - { os: windows-latest, name: windows-x86_64, exe: oci-arm-catcher.exe }
+          - { os: macos-latest, name: macos-arm64, exe: oci-arm-catcher }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal
+      - uses: Swatinem/rust-cache@v2
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: Build
+        run: cargo build --release --locked
+      - name: Package
+        shell: bash
+        run: |
+          mkdir dist
+          cp "target/release/${{ matrix.exe }}" "dist/oci-arm-catcher-${{ matrix.name }}${{ endsWith(matrix.exe, '.exe') && '.exe' || '' }}"
+          cd dist && (sha256sum * || shasum -a 256 *) > "SHA256-${{ matrix.name }}.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oci-arm-catcher-${{ matrix.name }}
+          path: dist/*
+
+  release:
+    name: attach to release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

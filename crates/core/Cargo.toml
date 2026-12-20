@@ -1,0 +1,16 @@
+[package]
+name = "oci-arm-catcher-core"
+description = "OCI API client and capacity-retry loop behind oci-arm-catcher — no OCI CLI, no Python"
+readme = "../../README.md"
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+oci-request-signer.workspace = true
+ring.workspace = true
+serde.workspace = true
+serde_json.workspace = true
